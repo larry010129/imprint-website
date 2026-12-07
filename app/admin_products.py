@@ -155,10 +155,26 @@ def ensure_product_ring_size_config_column(cur) -> None:
 def ensure_product_custom_id_column(cur) -> None:
     """Add products.custom_id if missing (migration 20260908130000).
 
-    Admin-only internal code (e.g. "N-001") — never surfaced to the public
-    shop API; see build_catalog_product(_lite) in app/catalog.py.
+    Our own code (e.g. "N-001"): public, shown on the product and used in
+    calculator links, so no two products may share one.
     """
     cur.execute("alter table products add column if not exists custom_id text")
+
+
+def custom_id_conflict(cur, custom_id: str | None, product_id=None) -> str | None:
+    """Error message when another product already uses this ID, else None."""
+    if not custom_id:
+        return None
+    cur.execute(
+        "select name_zh from products "
+        "where lower(trim(custom_id)) = lower(%s) "
+        "and (%s::text is null or id::text <> %s::text) limit 1",
+        (custom_id, product_id, product_id),
+    )
+    row = cur.fetchone()
+    if not row:
+        return None
+    return f"自訂編號 {custom_id} 已被「{row['name_zh']}」使用，請改用其他編號"
 
 
 def ensure_product_images_previous_column(cur) -> None:

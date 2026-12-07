@@ -256,8 +256,18 @@ export function TourProvider({
     if (currentStep >= 0 && currentStep < steps.length) {
       const step = steps[currentStep];
       const raw = getSpotlightRaw(step);
-      if (!raw) return;
-      setElementPosition(resolveSpotlightRect(step, raw, tooltipMode));
+      // A hidden target measures 0×0 at the top-left corner: wait for it.
+      if (!raw || raw.width <= 0 || raw.height <= 0) return;
+      const next = resolveSpotlightRect(step, raw, tooltipMode);
+      setElementPosition((prev) =>
+        prev &&
+        prev.top === next.top &&
+        prev.left === next.left &&
+        prev.width === next.width &&
+        prev.height === next.height
+          ? prev
+          : next,
+      );
     }
   }, [currentStep, steps, tooltipMode]);
 
@@ -271,12 +281,15 @@ export function TourProvider({
     });
     const t1 = window.setTimeout(updateElementPosition, 120);
     const t2 = window.setTimeout(updateElementPosition, 320);
+    // Cards and images can arrive after any fixed delay, so keep measuring.
+    const poll = window.setInterval(updateElementPosition, 250);
     window.addEventListener("resize", updateElementPosition);
     window.addEventListener("scroll", updateElementPosition, true);
     return () => {
       window.cancelAnimationFrame(raf1);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
+      window.clearInterval(poll);
       window.removeEventListener("resize", updateElementPosition);
       window.removeEventListener("scroll", updateElementPosition, true);
     };

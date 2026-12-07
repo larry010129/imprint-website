@@ -904,7 +904,7 @@
       "/static/css/shop.css?v=6.67",
       "/static/css/shop-wizard.css?v=27",
       "/static/css/shop-tour.css?v=7",
-      "/static/react/shop-tour.css?v=18"
+      "/static/react/shop-tour.css?v=19"
     ],
     "extra_scripts": [
       {
@@ -939,7 +939,7 @@
         "src": "/static/js/fx-estimate.js?v=3"
       },
       {
-        "src": "/static/js/shop.js?v=179"
+        "src": "/static/js/shop.js?v=182"
       }
     ],
     "head_extras": []

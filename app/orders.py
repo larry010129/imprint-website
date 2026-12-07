@@ -16,9 +16,9 @@ from app.image_urls import config_image_url, is_uuid, order_product_id, resolve_
 
 _TAIPEI = ZoneInfo("Asia/Taipei")
 
-# Match shop UI: 15 slots, known 〔label〕 emblems cost 1.
+# Match shop UI: 10 slots, known 〔label〕 emblems cost 1.
 # CJK (中文) only at 0.3ct+ — same gate as shop.js caratAllowsChineseEngraving.
-GIRDLE_MAX_SLOTS = 15
+GIRDLE_MAX_SLOTS = 10
 GIRDLE_EMBLEM_SLOT_COST = 1
 GIRDLE_ENGRAVING_MAX_LEN = GIRDLE_MAX_SLOTS  # text-only clip; emblems use slots
 GIRDLE_CHINESE_MIN_CARAT = 0.3
@@ -138,7 +138,7 @@ def sanitize_girdle_engraving(
     *,
     allow_chinese: bool | None = None,
 ) -> str:
-    """Keep shop girdle text; strip controls/HTML; cap 15 slots.
+    """Keep shop girdle text; strip controls/HTML; cap 10 slots.
 
     Letters, digits, punctuation (. @ $ and the rest), spaces, and emblems
     stay at any size. CJK stays only when allow_chinese is true, or when

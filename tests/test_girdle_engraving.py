@@ -58,19 +58,19 @@ def test_sanitize_keeps_cjk_spaces_punctuation_and_symbols():
 
 def test_sanitize_strips_html_controls_and_clips():
     assert sanitize_girdle_engraving("<b>永遠</b>", carat="0.3") == "永遠"
-    assert sanitize_girdle_engraving("<script>alert(1)</script>Love") == "alert(1)Love"
+    assert sanitize_girdle_engraving("<script>alert(1)</script>Love") == "alert(1)Lo"
     assert sanitize_girdle_engraving("Love\x00 2026\n") == "Love 2026"
     assert sanitize_girdle_engraving("&lt;i&gt;永遠&lt;/i&gt;", carat="0.3") == "永遠"
     assert sanitize_girdle_engraving("x" * 200) == "x" * GIRDLE_MAX_SLOTS
 
 
-def test_sanitize_clips_to_fifteen_slots_keeps_emblems():
-    assert sanitize_girdle_engraving("LOVE.@$2024!") == "LOVE.@$2024!"
-    assert sanitize_girdle_engraving("LOVE.@$2024!ABCX") == "LOVE.@$2024!ABC"
-    fifteen = "〔雙心〕" * 15
+def test_sanitize_clips_to_ten_slots_keeps_emblems():
+    assert sanitize_girdle_engraving("LOVE.@$202") == "LOVE.@$202"
+    assert sanitize_girdle_engraving("LOVE.@$2024!ABCX") == "LOVE.@$202"
+    fifteen = "〔雙心〕" * 10
     assert sanitize_girdle_engraving(fifteen) == fifteen
-    assert sanitize_girdle_engraving("〔雙心〕" * 16) == fifteen
-    assert sanitize_girdle_engraving("〔雙心〕ABCDEFGHIJKLMNO") == "〔雙心〕ABCDEFGHIJKLMN"
+    assert sanitize_girdle_engraving("〔雙心〕" * 11) == fifteen
+    assert sanitize_girdle_engraving("〔雙心〕ABCDEFGHIJKLMNO") == "〔雙心〕ABCDEFGHI"
     assert sanitize_girdle_engraving("〔玫瑰〕〔皇冠〕AB") == "〔玫瑰〕〔皇冠〕AB"
     assert sanitize_girdle_engraving("〔不是圖騰〕LOVE") == "LOVE"
 
@@ -218,7 +218,7 @@ def test_cart_details_and_htmx_form_keep_girdle_text():
             "type": "four-prong",
             "carat": "0.3",
             "gold": "14k",
-            "engravingGirdle": "love.@$ / 永遠",
+            "engravingGirdle": "love.@$ 永遠",
         }
     )
-    assert cfg_cjk["engravingGirdle"] == "love.@$ / 永遠"
+    assert cfg_cjk["engravingGirdle"] == "love.@$ 永遠"

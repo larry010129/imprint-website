@@ -623,6 +623,26 @@ function getProduct(category, typeId) {
     || null;
 }
 
+/** Product id for an address-bar name: database id, our ID (N-006) or style key. */
+function resolveProductRef(category, ref) {
+  const wanted = String(ref || '').trim().toLowerCase();
+  if (!wanted) return null;
+  const list = productsFor(category);
+  for (const key of ['id', 'customId', 'styleKey']) {
+    const match = list.find((p) => String(p[key] || '').trim().toLowerCase() === wanted);
+    if (match) return String(match.id);
+  }
+  return null;
+}
+
+/** The short name to put in the address bar. */
+function productUrlRef(category, productId) {
+  const product = getProduct(category, productId);
+  const short = String(product?.customId || product?.styleKey || '').trim();
+  // A shared or clashing ID would open the wrong product: keep the database id.
+  return short && resolveProductRef(category, short) === String(product.id) ? short : productId;
+}
+
 function getSelectedProduct() {
   return getProduct(state.category, state.type);
 }
@@ -1857,7 +1877,7 @@ function buildShopUrl() {
     params.set('category', state.category);
   }
   if (shopView === 'product' && state.type) {
-    params.set('product', state.type);
+    params.set('product', productUrlRef(state.category, state.type));
   }
   const qs = params.toString();
   return window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
@@ -1965,8 +1985,10 @@ async function applyShopHistoryState(st) {
   if (state.category !== category || (isDiamondOnlyCategory(category) && shopView !== 'product')) {
     await selectCategory(category, opts);
   }
-  if (typeId && state.type !== typeId) {
-    await selectType(typeId, opts);
+  // Without saved history state the type comes from the address (N-006).
+  const productId = resolveProductRef(category, typeId) || typeId;
+  if (productId && state.type !== productId) {
+    await selectType(productId, opts);
   } else {
     setShopView('product', opts);
     updateSummary();
@@ -6003,7 +6025,7 @@ function ensureGirdleEngrave() {
     previewShape: resolvedDiamondShape(),
     previewColor: selectedDiamondColorId() || 'white',
     allowChinese: caratAllowsChineseEngraving(),
-    max: 15,
+    max: 10,
     onChange: (val) => {
       state.engravingGirdle = val;
       updateSummary();
@@ -6928,6 +6950,10 @@ async function bootShopCore() {
 async function applyInitialShopState() {
   const prefillData = window.cartEditData || window.editData || window.prefillData || takeShopResumeSnapshot();
   const histReplace = { history: 'replace', skipScroll: true };
+  // Read the link first: showing the catalog below rewrites the address.
+  const params = new URLSearchParams(window.location.search);
+  const urlCategory = params.get('category');
+  const urlType = params.get('type') || params.get('product') || params.get('series');
   if (prefillData) {
     await restoreShopConfig(prefillData);
   } else {
@@ -6935,37 +6961,24 @@ async function applyInitialShopState() {
     updateWizardGuide();
   }
 
-  const urlCategory = new URLSearchParams(window.location.search).get('category');
-  const urlType = new URLSearchParams(window.location.search).get('type')
-    || new URLSearchParams(window.location.search).get('product')
-    || new URLSearchParams(window.location.search).get('series');
-  if (urlCategory && productsFor(urlCategory).length && !prefillData) {
-    if (urlCategory === 'diamond') {
-      const typeId = urlType ? resolveMemorialDiamondTypeRef(urlType) : null;
-      await selectCategory(urlCategory, {
-        ...histReplace,
-        ...(typeId ? { typeId } : {}),
-      });
-      if (typeId && productsFor('diamond').some((p) => String(p.id) === typeId) && state.type !== typeId) {
-        await selectType(typeId, histReplace);
-      }
-    } else {
-      await selectCategory(urlCategory, histReplace);
-      if (urlType) {
-        const typeId = urlType;
-        if (productsFor(urlCategory).some((p) => p.id === typeId)) {
-          await selectType(typeId, histReplace);
-        }
-      }
+  // Jewelry styles load after the category is picked, so check the category only.
+  if (prefillData || !catalogCategories().includes(urlCategory)) return;
+  if (urlCategory === 'diamond') {
+    const typeId = urlType
+      ? resolveProductRef('diamond', urlType) || resolveMemorialDiamondTypeRef(urlType)
+      : null;
+    await selectCategory(urlCategory, {
+      ...histReplace,
+      ...(typeId ? { typeId } : {}),
+    });
+    if (typeId && productsFor('diamond').some((p) => String(p.id) === typeId) && state.type !== typeId) {
+      await selectType(typeId, histReplace);
     }
+    return;
   }
-
-  const previewProduct = new URLSearchParams(window.location.search).get('product');
-  if (window.shopConfig?.preview && previewProduct && urlCategory && !prefillData && !urlType) {
-    if (productsFor(urlCategory).some((p) => p.id === previewProduct)) {
-      await selectType(previewProduct, histReplace);
-    }
-  }
+  await selectCategory(urlCategory, histReplace);
+  const typeId = resolveProductRef(urlCategory, urlType);
+  if (typeId) await selectType(typeId, histReplace);
 }
 
 async function init() {
@@ -6983,8 +6996,12 @@ async function init() {
 
 function shopTourFirstCategory() {
   const cats = catalogLoaded ? catalogCategories() : [];
-  return cats[0] || null;
+  // Memorial diamond has no style grid, so the tour demonstrates with jewelry.
+  return cats.find((cat) => cat !== 'diamond') || cats[0] || null;
 }
+
+let shopTourSeq = 0;
+let shopTourLoading = Promise.resolve();
 
 function shopTourFirstTypeId() {
   const products = filteredProductsForCurrentCategory();
@@ -6994,13 +7011,16 @@ function shopTourFirstTypeId() {
 
 function shopTourScrollTop() {
   window.scrollTo(0, 0);
+  document.querySelector('.shop-page')?.scrollTo(0, 0);
   document.querySelector('.shop-scroll')?.scrollTo(0, 0);
   document.querySelector('.shop-main')?.scrollTo(0, 0);
   document.querySelector('.product-buy-col')?.scrollTo(0, 0);
 }
 
 function shopTourScrollToProductConfig() {
+  const seq = shopTourSeq;
   const run = () => {
+    if (seq !== shopTourSeq) return false;
     const layout = document.getElementById('product-layout');
     const buyCol = document.getElementById('product-buy-col');
     const productSection = document.getElementById('shop-product');
@@ -7026,6 +7046,12 @@ function shopTourScrollToProductConfig() {
     }
 
     buyCol.scrollTop = 0;
+    // When nothing above could scroll, the clipped page itself must move,
+    // or the options stay below the screen behind the tooltip.
+    const page = document.querySelector('.shop-page');
+    if (page) {
+      page.scrollTop += buyCol.getBoundingClientRect().top - page.getBoundingClientRect().top - 8;
+    }
     window.dispatchEvent(new Event('resize'));
     return true;
   };
@@ -7041,46 +7067,39 @@ function shopTourCloseMobilePrice() {
   if (toggle) toggle.setAttribute('aria-expanded', 'false');
 }
 
-function shopTourGoToStep(stepIndex) {
+async function shopTourGoToStep(stepIndex) {
+  const seq = ++shopTourSeq;
   shopTourCloseMobilePrice();
-  if (stepIndex <= 1) {
+  const cat = state.category && state.category !== 'diamond'
+    ? state.category
+    : shopTourFirstCategory();
+  if (cat && ((stepIndex === 2 && shopView !== 'styles') || (stepIndex >= 2 && state.category !== cat))) {
+    shopTourLoading = selectCategory(cat).catch(() => {});
+  }
+  // Styles load over the network, and selectCategory switches the view when it
+  // finishes. Wait for it, then let only the newest step choose the view.
+  await shopTourLoading;
+  if (seq !== shopTourSeq) return;
+
+  if (stepIndex <= 1 || !cat) {
     setShopView('catalog', { skipScroll: true });
     shopTourScrollTop();
-    return;
-  }
-  if (stepIndex === 2) {
-    const cat = state.category || shopTourFirstCategory();
-    if (!cat) {
-      setShopView('catalog', { skipScroll: true });
-      shopTourScrollTop();
-      return;
-    }
-    if (cat === 'diamond') {
-      if (shopView !== 'product') selectCategory(cat);
-      else setShopView('product', { skipScroll: true });
-      shopTourScrollToProductConfig();
-      return;
-    }
-    if (shopView !== 'styles' || state.category !== cat) selectCategory(cat);
-    else setShopView('styles', { skipScroll: true });
+  } else if (stepIndex === 2) {
+    setShopView('styles', { skipScroll: true });
     shopTourScrollTop();
-    return;
+  } else {
+    const typeId = state.type || shopTourFirstTypeId();
+    if (typeId && state.type !== typeId) selectType(typeId);
+    else setShopView('product', { skipScroll: true });
+    if (stepIndex === 3) shopTourScrollToProductConfig();
+    else shopTourScrollTop();
   }
-  const cat = state.category || shopTourFirstCategory();
-  if (!cat) {
-    setShopView('catalog', { skipScroll: true });
-    shopTourScrollTop();
-    return;
-  }
-  if (!state.category) selectCategory(cat);
-  const typeId = state.type || shopTourFirstTypeId();
-  if (typeId && (shopView !== 'product' || state.type !== typeId)) selectType(typeId);
-  else setShopView('product', { skipScroll: true });
-  if (stepIndex === 3) shopTourScrollToProductConfig();
-  else shopTourScrollTop();
+  window.dispatchEvent(new Event('resize'));
 }
 
 function shopTourReset() {
+  shopTourSeq += 1;
+  shopTourScrollTop();
   state.category = null;
   state.type = null;
   document.querySelectorAll('.cat-btn.active, .type-card.active').forEach((el) => {

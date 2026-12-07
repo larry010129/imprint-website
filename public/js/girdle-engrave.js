@@ -59,7 +59,7 @@
   var EMBLEM_SLOT_COST = 1;
   // Typed text: letters, digits, punctuation, spaces at any carat.
   // CJK Unified Ideographs (+ Ext A) only when setAllowChinese(true) — shop
-  // uses 0.3ct+. Emblem tokens still insert via buttons. Slot cap stays at 15.
+  // uses 0.3ct+. Emblem tokens still insert via buttons. Slot cap stays at 10.
   // ZWS is caret glue; strip C0/C1 controls and line breaks so the field stays single-line.
   var CONTROL_OR_BREAK = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\r\n\t]/g;
   var CJK_CHAR = /[\u3400-\u4DBF\u4E00-\u9FFF]/;
@@ -652,7 +652,7 @@
   function init(opts) {
     var input = typeof opts.input === 'string' ? document.getElementById(opts.input) : opts.input;
     if (!input) return null;
-    var max = opts.max || 15;
+    var max = opts.max || 10;
     var countEl = typeof opts.countEl === 'string' ? document.getElementById(opts.countEl) : opts.countEl;
     var previewEl = typeof opts.previewEl === 'string' ? document.getElementById(opts.previewEl) : opts.previewEl;
     var emblemsRoot = typeof opts.emblemsRoot === 'string' ? document.getElementById(opts.emblemsRoot) : opts.emblemsRoot;

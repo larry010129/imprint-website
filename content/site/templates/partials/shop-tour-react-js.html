@@ -10,9 +10,9 @@
       loaded = true;
       const css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = "/static/react/shop-tour.css?v=18";
+      css.href = "/static/react/shop-tour.css?v=19";
       document.head.appendChild(css);
-      import("/static/react/shop-tour.js?v=18")
+      import("/static/react/shop-tour.js?v=19")
         .then(() => window.dispatchEvent(new Event(TOUR_START)))
         .catch(() => { loaded = false; });
     };

@@ -29,6 +29,7 @@ from app.admin_products import (
     as_jsonb,
     delete_product_image_urls_if_unreferenced,
     ensure_product_chain_type_column,
+    custom_id_conflict,
     ensure_product_custom_id_column,
     ensure_product_images_previous_column,
     ensure_product_length_weights_column,
@@ -1479,6 +1480,11 @@ async def products_create(request: Request) -> JSONResponse:
         ensure_product_style_key_column(cur)
         ensure_product_ring_size_config_column(cur)
         ensure_product_custom_id_column(cur)
+        # Autosave fires mid-typing, so only a real save rejects a taken ID.
+        if not body.get("autosave"):
+            conflict = custom_id_conflict(cur, cleaned.get("customId"))
+            if conflict:
+                return JSONResponse(status_code=400, content={"error": conflict})
         cur.execute(
             """
             insert into products (
@@ -1571,6 +1577,10 @@ async def product_update(request: Request) -> JSONResponse:
 
         if body.get("autosave"):
             cleaned["isPublished"] = bool(existing["is_published"])
+        else:
+            conflict = custom_id_conflict(cur, cleaned.get("customId"), str(product_id))
+            if conflict:
+                return JSONResponse(status_code=400, content={"error": conflict})
 
         # Category UI owns ringSizeConfig; omit from product form → keep legacy row.
         if cleaned.get("category") == "ring" and not cleaned.get("ringSizeConfigProvided"):
@@ -1646,6 +1656,9 @@ async def product_action(request: Request) -> JSONResponse:
             ready, reason = publish_readiness(cur, product)
             if not ready:
                 return JSONResponse(status_code=400, content={"error": reason})
+            conflict = custom_id_conflict(cur, product.get("custom_id"), str(product_id))
+            if conflict:
+                return JSONResponse(status_code=400, content={"error": conflict})
             first_published = product["first_published_at"] or first_published_at_value(None, True)
             cur.execute(
                 """
