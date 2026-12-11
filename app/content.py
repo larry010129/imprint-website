@@ -470,6 +470,8 @@ def ensure_journal_posts_schema(cur) -> None:
           on journal_posts (is_published, posted_at desc, sort_order)
         """
     )
+    # Free-form body (text + images anywhere). Nullable: legacy posts keep body + image_url.
+    cur.execute("alter table journal_posts add column if not exists body_html text")
 
 
 def _parse_posted_at(value: Any) -> tuple[str | None, str | None]:
@@ -512,9 +514,30 @@ def parse_journal_post_payload(body: dict | None) -> tuple[dict | None, str | No
     if errors:
         return None, "；".join(errors)
 
+    body_html = None
+    html_raw = body.get("bodyHtml") if "bodyHtml" in body else body.get("body_html")
+    if html_raw is not None:
+        from app.journal_html import (
+            JOURNAL_HTML_MAX_CHARS,
+            journal_html_first_image,
+            journal_html_text,
+            sanitize_journal_html,
+        )
+
+        if len(str(html_raw)) > JOURNAL_HTML_MAX_CHARS:
+            return None, "內容過長"
+        body_html = sanitize_journal_html(html_raw) or None
+        # Keep plain body + cover image in sync for excerpts, SEO and thumbnails.
+        body_text = journal_html_text(body_html)
+        image_url = journal_html_first_image(body_html)
+        if len(body_text) > JOURNAL_BODY_MAX_CHARS:
+            return None, f"內容最多 {JOURNAL_BODY_MAX_CHARS} 字"
+
     cleaned = {
         "title": title,
         "body": body_text,
+        "body_html": body_html,
+        "body_html_provided": html_raw is not None,
         "posted_at": posted_at,
         "image_url": image_url,
         "is_archived": is_archived,
@@ -561,6 +584,8 @@ def serialize_journal_post(row: dict) -> dict:
         out["sort_order"] = int(out["sort_order"])
     if out.get("image_url") == "":
         out["image_url"] = None
+    if "body_html" in out and not out.get("body_html"):
+        out["body_html"] = None
     return out
 
 
@@ -613,7 +638,15 @@ def fetch_published_journal_post(cur, post_id) -> dict | None:
         (post_id,),
     )
     row = cur.fetchone()
-    return serialize_journal_post(row) if row else None
+    if not row:
+        return None
+    post = serialize_journal_post(row)
+    if post.get("body_html"):
+        from app.journal_html import group_journal_images, sanitize_journal_html
+
+        clean = sanitize_journal_html(post["body_html"])
+        post["body_html"] = group_journal_images(clean) if clean else None
+    return post
 
 
 def fetch_journal_post(cur, post_id) -> dict | None:

@@ -419,13 +419,14 @@ export function TourProvider({
                   transition={{ duration: 0.3, ease: "easeOut" }}
                   exit={{ opacity: 0, y: 10 }}
                   style={{ position: "fixed", zIndex: 702, width: tooltipWidth }}
-                  className="pointer-events-auto relative flex max-h-[min(28vh,200px)] flex-col rounded-lg border bg-background p-4 pb-4 shadow-lg"
+                  className="pointer-events-auto relative flex max-h-[min(30vh,200px)] min-h-0 flex-col overflow-hidden rounded-lg border bg-background p-4 pb-3 shadow-lg"
                 >
                   <div className="absolute right-4 top-2 text-xs text-muted-foreground">
                     {currentStep + 1} / {steps.length}
                   </div>
-                  <div className="flex flex-1 flex-col pt-5">
+                  <div className="flex min-h-0 flex-1 flex-col pt-4">
                     <motion.div
+                      className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
                       key={`tour-content-${currentStep}`}
                       initial={{ opacity: 0, scale: 0.95, filter: "blur(4px)" }}
                       animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
@@ -434,15 +435,15 @@ export function TourProvider({
                     >
                       {steps[currentStep]?.content}
                     </motion.div>
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
+                    <div className="mt-2 flex shrink-0 items-center justify-between gap-2 border-t border-border pt-2">
                       {currentStep > 0 ? (
-                        <Button type="button" onClick={previousStep} variant="ghost" className="text-sm">
+                        <Button type="button" onClick={previousStep} variant="ghost" className="h-8 shrink-0 whitespace-nowrap px-3 text-sm">
                           上一步
                         </Button>
                       ) : (
                         <span aria-hidden="true" />
                       )}
-                      <Button type="button" onClick={nextStep} variant="default" className="text-sm">
+                      <Button type="button" onClick={nextStep} variant="default" className="h-8 shrink-0 whitespace-nowrap px-3 text-sm">
                         {currentStep === steps.length - 1 ? "完成" : "下一步"}
                       </Button>
                     </div>

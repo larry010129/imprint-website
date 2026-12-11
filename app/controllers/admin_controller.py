@@ -3056,13 +3056,14 @@ async def admin_journal_posts_create(request: Request) -> JSONResponse:
         cur.execute(
             """
             insert into journal_posts (
-              title, body, posted_at, image_url, is_archived, is_published, sort_order
-            ) values (%s, %s, %s, %s, %s, %s, %s)
+              title, body, body_html, posted_at, image_url, is_archived, is_published, sort_order
+            ) values (%s, %s, %s, %s, %s, %s, %s, %s)
             returning *
             """,
             (
                 cleaned["title"],
                 cleaned["body"],
+                cleaned["body_html"],
                 cleaned["posted_at"],
                 cleaned["image_url"],
                 cleaned["is_archived"],
@@ -3097,17 +3098,25 @@ async def admin_journal_posts_update(request: Request) -> JSONResponse:
         return JSONResponse(status_code=400, content={"error": error})
 
     with get_transaction() as conn, conn.cursor() as cur:
-        cur.execute("select sort_order from journal_posts where id = %s", (pid,))
+        cur.execute("select * from journal_posts where id = %s", (pid,))
         existing = cur.fetchone()
         if not existing:
             return JSONResponse(status_code=404, content={"error": "找不到日誌"})
+        if not cleaned.get("body_html_provided") and existing.get("body_html"):
+            # Editors without the free-form field must not wipe it; keep the
+            # rich body authoritative and re-derive plain text + cover from it.
+            from app.content import parse_journal_post_payload as _reparse
+
+            cleaned, error = _reparse({**body, "body_html": existing["body_html"]})
+            if error:
+                return JSONResponse(status_code=400, content={"error": error})
         sort_order = cleaned.get("sort_order")
         if sort_order is None:
             sort_order = int(existing["sort_order"])
         cur.execute(
             """
             update journal_posts set
-              title = %s, body = %s, posted_at = %s, image_url = %s,
+              title = %s, body = %s, body_html = %s, posted_at = %s, image_url = %s,
               is_archived = %s, is_published = %s, sort_order = %s, updated_at = now()
             where id = %s
             returning *
@@ -3115,6 +3124,7 @@ async def admin_journal_posts_update(request: Request) -> JSONResponse:
             (
                 cleaned["title"],
                 cleaned["body"],
+                cleaned["body_html"],
                 cleaned["posted_at"],
                 cleaned["image_url"],
                 cleaned["is_archived"],

@@ -15,6 +15,31 @@
   .journal-detail-page { overflow: visible; }
   .journal-detail-image { display: block; position: relative; z-index: 0; float: none; clear: both; width: 100%; height: auto; max-height: 28rem; object-fit: contain; object-position: center top; margin: 1.5rem 0 2rem; background: #f7f4f1; }
   .journal-detail-body { position: relative; z-index: 1; white-space: pre-line; line-height: 1.9; color: #5c534e; overflow: visible; }
+  .journal-detail-rich { line-height: 1.9; color: #5c534e; margin-top: 1.5rem; overflow-wrap: anywhere; }
+  .journal-detail-rich p, .journal-detail-rich blockquote, .journal-detail-rich ul, .journal-detail-rich ol { margin: 0 0 1.2rem; }
+  .journal-detail-rich h2 { font-size: 1.35rem; margin: 2.2rem 0 .8rem; color: #3d3632; }
+  .journal-detail-rich h3 { font-size: 1.15rem; margin: 1.8rem 0 .6rem; color: #3d3632; }
+  .journal-detail-rich img { display: block; width: 100%; height: auto; max-height: 36rem; object-fit: contain; margin: 1.8rem auto; background: #f7f4f1; }
+  /* Admin-dragged width (--w, 20–99%); phones never go below 70% so images stay readable. */
+  .journal-detail-rich img[style*="--w"] { width: var(--w); }
+  @media (max-width: 640px) { .journal-detail-rich img[style*="--w"] { width: max(var(--w), 70%); } }
+  .journal-gallery { display: flex; flex-direction: column; gap: .5rem; margin: 1.8rem 0; }
+  .journal-gallery__row { display: flex; gap: .5rem; height: 20rem; }
+  .journal-gallery__row--1 { height: 26rem; }
+  .journal-gallery__row--3 { height: 15rem; }
+  .journal-detail-rich .journal-gallery img { flex: 1 1 0; min-width: 0; width: auto; height: 100%; max-height: none; margin: 0; object-fit: cover; }
+  .journal-gallery--trio { display: grid; grid-template-columns: 1fr 1.3fr; grid-template-rows: 13rem 13rem; }
+  .journal-detail-rich .journal-gallery--trio img { width: 100%; }
+  .journal-detail-rich .journal-gallery--trio img:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+  /* Admin-dragged collage shares: an image's --w is its part of the row; the trio's --tw is the big image's column. */
+  .journal-detail-rich .journal-gallery__row img[style*="--w"] { flex: 0 1 var(--w); }
+  .journal-gallery--trio[style*="--tw"] { grid-template-columns: minmax(0, 1fr) var(--tw); }
+  @media (max-width: 640px) {
+    .journal-gallery--trio { grid-template-rows: 8rem 8rem; }
+    .journal-gallery__row { height: 13rem; }
+    .journal-gallery__row--1 { height: 16rem; }
+    .journal-gallery__row--3 { height: 9rem; }
+  }
   .journal-detail-back { margin-top: 3rem; }
   .journal-detail-page a { text-underline-offset: .2em; }
 </style>
@@ -40,11 +65,16 @@
       {% if journal_post.is_archived %}
       <p class="journal-detail-status">活動已結束，僅供紀錄</p>
       {% endif %}
+      {% if journal_post.body_html %}
+      {# Free-form post: text + images in authored order. Sanitized on write and on read (app/journal_html.py). #}
+      <div class="journal-detail-rich">{{ journal_post.body_html|safe }}</div>
+      {% else %}
       {% if journal_post.image_url %}
       <img class="journal-detail-image" src="{{ journal_post.image_url }}" alt="" decoding="async" loading="lazy">
       {% endif %}
       {% if journal_post.body %}
       <div class="journal-detail-body">{{ journal_post.body }}</div>
+      {% endif %}
       {% endif %}
       <p class="journal-detail-back"><a href="/journal">← 品牌日誌</a></p>
     </div>

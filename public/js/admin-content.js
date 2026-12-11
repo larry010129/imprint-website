@@ -17,6 +17,7 @@
   var _journalError = '';
   var JOURNAL_TITLE_MAX = 60;
   var JOURNAL_BODY_MAX = 20000;
+  var _journalEditor = null;
   var _faqItems = [];
   var _faqCategories = [];
   var _faqCategoryId = '';
@@ -1616,7 +1617,7 @@
     var imageUrl = isEdit ? (p.image_url || '') : '';
     var postedAt = String((isEdit && p.posted_at) || '').trim().slice(0, 10) || todayDateValue();
     var html =
-      '<div class="qr-modal ai-modal" role="dialog" aria-modal="true">' +
+      '<div class="qr-modal ai-modal aje-modal" role="dialog" aria-modal="true">' +
         '<button type="button" class="qr-modal-close" data-modal-close aria-label="關閉">&times;</button>' +
         '<h3>' + (isEdit ? '編輯日誌' : '新增日誌') + '</h3>' +
         '<p class="ap-form-error" id="acFormError" hidden></p>' +
@@ -1627,14 +1628,9 @@
             '<label class="ap-field ap-field--full"><span>標題' + reqStar() + '</span>' +
               '<input name="title" id="acJournalTitle" required maxlength="' + JOURNAL_TITLE_MAX + '" value="' + esc(isEdit ? (p.title || '') : '') + '">' +
               '<p class="ap-char-count" id="acJournalTitleCount" aria-live="polite">0/' + JOURNAL_TITLE_MAX + '</p></label>' +
-            '<label class="ap-field ap-field--full"><span>內容</span>' +
-              '<textarea name="body" id="acJournalBody" class="ap-textarea" rows="8" maxlength="' + JOURNAL_BODY_MAX + '" placeholder="日誌內容…">' +
-                esc(isEdit ? (p.body || '') : '') + '</textarea>' +
-              '<p class="ap-char-count" id="acJournalBodyCount" aria-live="polite">0/' + JOURNAL_BODY_MAX + '</p></label>' +
-            '<div class="ap-field ap-field--full"><span>圖片（選填）</span>' +
-              '<div id="acJournalImageUploadMount"></div>' +
-              '<p class="ap-section-hint">JPG / PNG / WEBP；上傳後轉 WebP。可留空；已有圖不必重傳。</p>' +
-              '<input type="hidden" name="image_url" id="acJournalImageUrl" value="' + esc(imageUrl) + '">' +
+            '<div class="ap-field ap-field--full"><span>內容（文字與圖片可自由穿插）</span>' +
+              '<div id="acJournalEditorMount"></div>' +
+              '<p class="ap-section-hint">JPG / PNG / WEBP；上傳後轉 WebP。第一張圖會作為列表縮圖。連續 2 張以上的圖片（中間沒有文字）在網站上會自動排成拼貼。</p>' +
             '</div>' +
             '<label class="ap-field ap-field--check"><input type="checkbox" name="is_archived"' +
               (isEdit && p.is_archived ? ' checked' : '') + '><span>活動已結束</span></label>' +
@@ -1653,26 +1649,22 @@
     if (form) form.addEventListener('submit', submitJournal);
     bindJournalCounts();
 
-    var urlInput = document.getElementById('acJournalImageUrl');
-    if (window.AdminTables && window.AdminTables.renderImageUploadField) {
-      var mount = document.getElementById('acJournalImageUploadMount');
-      if (mount && urlInput) {
-        window.AdminTables.renderImageUploadField(mount, {
-          value: imageUrl,
-          onChange: function (url) { urlInput.value = url || ''; },
-          onUpload: function (file) { return api.admin.uploadPageImage(file, '/journal'); },
-          onValidationError: function (message) {
-            var errEl = document.getElementById('acFormError');
-            if (errEl) { errEl.textContent = String(message || '上傳失敗'); errEl.hidden = false; }
-          },
-        });
-      }
-    } else {
-      var hintMissing = document.getElementById('acFormError');
-      if (hintMissing) {
-        hintMissing.textContent = '圖片上傳元件未載入（仍可無圖儲存）。請硬重新整理後再上傳圖片。';
-        hintMissing.hidden = false;
-      }
+    var editorMount = document.getElementById('acJournalEditorMount');
+    _journalEditor = null;
+    if (editorMount && window.AdminJournalEditor) {
+      _journalEditor = window.AdminJournalEditor.mount(editorMount, {
+        html: isEdit ? (p.body_html || '') : '',
+        legacyImage: imageUrl,
+        legacyBody: isEdit ? (p.body || '') : '',
+        maxChars: JOURNAL_BODY_MAX,
+        upload: function (file) { return api.admin.uploadPageImage(file, '/journal'); },
+        onError: function (message) {
+          var errEl = document.getElementById('acFormError');
+          if (errEl) { errEl.textContent = String(message || '上傳失敗'); errEl.hidden = false; }
+        },
+      });
+    } else if (editorMount) {
+      editorMount.innerHTML = '<p class="note warn">編輯器未載入，請硬重新整理（Ctrl+Shift+R）後再試。</p>';
     }
   }
 
@@ -1690,7 +1682,6 @@
 
   function bindJournalCounts() {
     bindCount('acJournalTitle', 'acJournalTitleCount', JOURNAL_TITLE_MAX);
-    bindCount('acJournalBody', 'acJournalBodyCount', JOURNAL_BODY_MAX);
   }
 
   function submitJournal(e) {
@@ -1699,15 +1690,25 @@
     var fd = new FormData(form);
     var errEl = document.getElementById('acFormError');
     var id = form.dataset.id;
-    // image_url optional. A pending crop is uploaded by ImageUploadField before
-    // this handler runs (submit is cancelled and replayed), so the hidden field is
-    // never the stale previous URL.
+    if (!_journalEditor) {
+      if (errEl) { errEl.textContent = '編輯器未載入，請重新整理'; errEl.hidden = false; }
+      return;
+    }
+    if (_journalEditor.pendingUploads() > 0) {
+      if (errEl) { errEl.textContent = '圖片上傳中，請稍候再儲存'; errEl.hidden = false; }
+      return;
+    }
+    if (_journalEditor.textLength() > JOURNAL_BODY_MAX) {
+      if (errEl) { errEl.textContent = '內容最多 ' + JOURNAL_BODY_MAX + ' 字'; errEl.hidden = false; }
+      return;
+    }
+    // Server sanitizes body_html and derives body (plain text) + image_url (first image).
     var payload = {
       id: id || undefined,
       title: String(fd.get('title') || '').trim(),
-      body: String(fd.get('body') || '').trim(),
+      body: _journalEditor.getText(),
+      body_html: _journalEditor.getHtml(),
       posted_at: String(fd.get('posted_at') || '').trim().slice(0, 10) || todayDateValue(),
-      image_url: String(fd.get('image_url') || '').trim() || null,
       is_archived: !!form.querySelector('[name="is_archived"]').checked,
       is_published: !!form.querySelector('[name="is_published"]').checked,
     };

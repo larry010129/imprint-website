@@ -706,9 +706,14 @@
 
   var searchInput = document.getElementById('ordersSearch');
   if (searchInput) {
-    var runOrderSearch = function () { load(searchInput.value.trim()); };
+    var runOrderSearch = function () { load(searchInput.value.trim(), false, true); };
     searchInput.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); runOrderSearch(); }
+    });
+    /* Search only runs on button/Enter, but emptying the box (typing or the
+       native ✕) goes straight back to the full, unfiltered list. */
+    searchInput.addEventListener('input', function () {
+      if (!searchInput.value.trim() && _lastQuery) load('', false, true);
     });
     document.getElementById('ordersSearchBtn')?.addEventListener('click', runOrderSearch);
   }
