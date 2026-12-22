@@ -1,7 +1,7 @@
 // node tools/render.cjs OUTDIR            all frames
 // node tools/render.cjs OUTDIR 1.2 5 8.3  stills at those seconds
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const root = path.resolve(__dirname, '../../..'), [out, ...at] = process.argv.slice(2), FPS = 30, N = 840;
+const root = path.resolve(__dirname, '../../..'), [out, ...at] = process.argv.slice(2), FPS = 30, N = 1200;
 const type = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => { const f = path.join(root, path.normalize(decodeURI(q.url.split('?')[0])));
   if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
