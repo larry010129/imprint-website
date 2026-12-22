@@ -1,7 +1,7 @@
 // Deterministic timeline: window.seek(t) paints any moment. 90 BPM, one bar = B seconds.
-const B = 8 / 3, DUR = 8.5 * B, W = 1080, H = 1920, CX = 540, CY = 760;
+const B = 8 / 3, DUR = 10.5 * B, W = 1080, H = 1920, CX = 540, CY = 760;
 const PAPER = '#FBFAF8', INK = '#2b2320', DARK = '#211a17', MINT = '#8eedf0';
-const S4 = 3 * B, S5 = 4 * B, S6 = 6 * B, S7 = 7 * B, BEAT = B / 4;
+const S4 = 3 * B, S5 = 4 * B, S6 = 8 * B, S7 = 9 * B;
 const c = document.getElementById('c'), g = c.getContext('2d');
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
 const sm = x => (x = cl(x), x * x * (3 - 2 * x)), out = x => 1 - Math.pow(1 - cl(x), 4), io = x => (x = cl(x), x < .5 ? 8 * x ** 4 : 1 - 8 * (1 - x) ** 4);
@@ -15,10 +15,10 @@ const LINES = [
   ['萃取髮絲裡的元素', 1330, 'big', 2.85, 5.05],
   ['在台灣，', 1290, 'big lt', 5.5, 7.75], ['慢慢長成晶體', 1425, 'big lt', 5.8, 7.75],
   ['成為一顆真鑽石', 1330, 'big lt', S4 + .1, 10.2],
-  ['滿月鑽石', 1300, 'name', S5 + .12, S5 + 2 * BEAT - .22], ['寶寶的第一束胎髮', 1480, 'sub', S5 + .22, S5 + 2 * BEAT - .22],
-  ['寵物鑽石', 1300, 'name', S5 + 2 * BEAT + .12, S5 + 4 * BEAT - .22], ['毛孩陪你的每一天', 1480, 'sub', S5 + 2 * BEAT + .22, S5 + 4 * BEAT - .22],
-  ['結髮鑽石', 1300, 'name', S5 + 4 * BEAT + .12, S5 + 6 * BEAT - .22], ['兩個人的髮絲，結成一顆', 1480, 'sub', S5 + 4 * BEAT + .22, S5 + 6 * BEAT - .22],
-  ['生命鑽石', 1300, 'name lt', S5 + 6 * BEAT + .12, S6 - .22], ['想念的人，一直在身邊', 1480, 'sub lt', S5 + 6 * BEAT + .22, S6 - .22],
+  ['滿月鑽石', 1300, 'name', S5 + 0 * B + .15, S5 + 1 * B - .22], ['寶寶的第一束胎髮', 1480, 'sub', S5 + 0 * B + .35, S5 + 1 * B - .22],
+  ['寵物鑽石', 1300, 'name', S5 + 1 * B + .15, S5 + 2 * B - .22], ['毛孩陪你的每一天', 1480, 'sub', S5 + 1 * B + .35, S5 + 2 * B - .22],
+  ['結髮鑽石', 1300, 'name', S5 + 2 * B + .15, S5 + 3 * B - .22], ['兩個人的髮絲，結成一顆', 1480, 'sub', S5 + 2 * B + .35, S5 + 3 * B - .22],
+  ['生命鑽石', 1340, 'name lt', S5 + 3 * B + .15, S5 + 4 * B - .22], ['想念的人，一直在身邊', 1520, 'sub lt', S5 + 3 * B + .35, S5 + 4 * B - .22],
   ['NT$24,000 起', 1130, 'name price', S6 + .15, S7 - .08],
   ['0.10 克拉白鑽，金工另計', 1310, 'sub', S6 + .4, S7 - .08], ['選款式、配規格，線上即時試算', 1390, 'sub', S6 + .7, S7 - .08],
   ['銘印鑽石', 850, 'name lt', S7 + .95, 99],
@@ -144,20 +144,6 @@ function burst(t, t0, paint, cx = CX, cy = CY) {
   g.save(); g.strokeStyle = `rgba(255,255,255,${.95 * (1 - p)})`; g.lineWidth = 3; all.forEach(f => { g.beginPath(); trace(f); g.stroke(); }); g.restore();
 }
 
-// ---------- four occasions ----------
-const PH = 1235, SL = [
-  ['baby', '../../public/images/hero/imprint-diamond-newborn-baby-necklace.jpg', .755, PAPER],
-  ['pet', '../../public/images/hero/imprint-diamond-pet-memorial-cat.jpg', .655, PAPER],
-  ['wed', '../../public/images/hero/imprint-diamond-wedding-couple-ring.jpg', .285, PAPER],
-  ['life', '../../public/images/learn-cards/stories.jpg', .5, '#22150c']];
-function slide(i, t) {
-  const [k, , fx, bg] = SL[i], im = IM[k], t0 = S5 + i * 2 * BEAT, z = mix(1.10, 1.02, out((t - t0) / 2)), s = PH / im.height * z;
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const w = im.width * s, x = cl(CX - fx * w, W - w, 0); g.drawImage(im, x, (PH - im.height * s) / 2, w, im.height * s);
-  g.fillStyle = bg; g.fillRect(0, PH, W, H - PH);
-  const gr = g.createLinearGradient(0, PH - 150, 0, PH + 1); gr.addColorStop(0, bg + '00'); gr.addColorStop(1, bg); g.fillStyle = gr; g.fillRect(0, PH - 150, W, 152);
-}
-
 function paper() { g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
   const r = g.createRadialGradient(CX, CY, 100, CX, CY, 1200); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(233,221,205,.75)'); g.fillStyle = r; g.fillRect(0, 0, W, H); }
 function dark(R0) { g.save(); g.beginPath(); g.arc(CX, CY, R0, 0, 6.2832); g.clip(); g.fillStyle = DARK; g.fillRect(0, 0, W, H);
@@ -175,13 +161,13 @@ window.seek = t => {
     if (fl > .01) { const r = g.createRadialGradient(CX, CY, 0, CX, CY, 900); r.addColorStop(0, `rgba(255,248,236,${fl})`); r.addColorStop(1, 'rgba(255,248,236,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H); }
     glints(t);
   }
-  if (t >= S5 && t < S6 + .62) for (let i = 0; i < 4; i++) { const t0 = S5 + i * 2 * BEAT; if (t >= t0 && t < t0 + 2 * BEAT + .62) burst(t, t0, () => slide(i, t)); }
+  if (t >= S5 && t < S6 + .62) for (let i = 0; i < 4; i++) { const t0 = S5 + i * B; if (t >= t0 && t < t0 + B + .62) burst(t, t0, () => cast[i](t - t0)); }
   if (t >= S6 && t < S7 + 1) {
     const go = io((t - S7 + .1) / .75), x = mix(CX, 772, go), y = mix(690, 632, go), s = mix(760, 60, go) * mix(.8, 1, out((t - S6) / .9));
     const sc = () => { paper(); g.save(); g.translate(CX, 940); g.scale(1, .13); const r = g.createRadialGradient(0, 0, 0, 0, 0, 300); r.addColorStop(0, `rgba(90,66,48,${.3 * (1 - go)})`); r.addColorStop(1, 'rgba(90,66,48,0)'); g.fillStyle = r; g.fillRect(-300, -300, 600, 600); g.restore(); };
     burst(t, S6, sc);
     const r = 1700 * io((t - S7 + .05) / .8); if (r > 0) { g.save(); g.beginPath(); g.arc(772, 632, r, 0, 6.2832); g.clip(); g.fillStyle = DARK; g.fillRect(0, 0, W, H); g.restore(); }
-    gem(frame('b', t, 15.9, 96), x, y, s, sm((t - S6 - .1) / .3) * (1 - sm((t - S7 - .5) / .2)), .12); glints(t);
+    gem(frame('b', t - 2 * B, 15.9, 96), x, y, s, sm((t - S6 - .1) / .3) * (1 - sm((t - S7 - .5) / .2)), .12); glints(t);
   }
   if (t >= S7 + 1) { g.fillStyle = DARK; g.fillRect(0, 0, W, H); }
   if (t >= S7 + .4) { const k = sm((t - S7 - .4) / 1.2), r = g.createRadialGradient(CX, 640, 40, CX, 640, 760); r.addColorStop(0, `rgba(96,74,60,${.6 * k})`); r.addColorStop(1, 'rgba(33,26,23,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H);
@@ -196,7 +182,7 @@ window.seek = t => {
 const load = (k, src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IM[k] = i; ok(); }; i.onerror = () => no(new Error(src)); i.src = src; });
 window.ready = (async () => {
   const seq = [['a', 102], ['b', 96]].flatMap(([k, n]) => [...Array(n)].map((_, i) => k + String(i + 1).padStart(3, '0')));
-  await Promise.all([...SL.map(s => load(s[0], s[1])), ...seq.map(k => load(k, `assets/diamond/${k}.webp`).catch(e => { if (!window.PREVIEW) throw e; }))]);
+  await Promise.all([...seq.map(k => load(k, `assets/diamond/${k}.webp`))]);
   await Promise.all(['600 100px Serif', '400 50px Sans'].map(f => document.fonts.load(f, '銘印'))); await document.fonts.ready; seek(0);
 })();
 // Open index.html through a local server to watch it loop.

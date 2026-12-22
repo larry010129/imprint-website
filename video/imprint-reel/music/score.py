@@ -9,7 +9,7 @@ import numpy as np
 SR = 44100
 BAR = 8 / 3
 BEAT = BAR / 4
-DUR = 8.5 * BAR
+DUR = 10.5 * BAR
 N = int(SR * DUR)
 rng = np.random.default_rng(7)
 OUT = Path(__file__).resolve().parent.parent / "assets" / "audio" / "score.wav"
@@ -116,20 +116,24 @@ CH = [
     (2, .5, 40, [55, 59, 62, 64], [64, 67, 71, 74]),       # Em7   the lattice grows
     (2.5, .5, 45, [57, 62, 64, 69], [57, 64, 69, 74]),     # Asus4
     (3, 1, 38, [50, 54, 57, 61, 64], [62, 69, 73, 78]),    # Dmaj9 the diamond
-    (4, .5, 43, [55, 59, 62, 66], [55, 62, 66, 71]),       # four occasions, half a bar each
-    (4.5, .5, 42, [54, 57, 61, 62], [54, 61, 66, 69]),
-    (5, .5, 40, [55, 59, 62, 64], [64, 67, 71, 74]),
-    (5.5, .5, 45, [57, 62, 64, 69], [57, 64, 69, 74]),
-    (6, .5, 35, [54, 57, 59, 62], [59, 66, 69, 74]),       # price
-    (6.5, .5, 45, [57, 61, 64, 69], [57, 64, 69, 73]),
-    (7, 1.5, 38, [50, 54, 57, 61, 64], [62, 69, 73, 76]),  # end card
+    (4, .5, 43, [55, 59, 62, 66], [55, 62, 66, 71]),       # baby
+    (4.5, .5, 45, [57, 61, 64, 69], [57, 64, 69, 73]),
+    (5, .5, 42, [54, 57, 61, 62], [54, 61, 66, 69]),       # cat
+    (5.5, .5, 35, [54, 57, 59, 62], [59, 66, 69, 74]),
+    (6, .5, 43, [55, 59, 62, 66], [55, 62, 66, 71]),       # couple
+    (6.5, .5, 45, [57, 62, 64, 69], [57, 64, 69, 74]),
+    (7, .5, 40, [55, 59, 62, 64], [64, 67, 71, 74]),       # grandmother
+    (7.5, .5, 45, [57, 62, 64, 69], [57, 64, 69, 74]),
+    (8, .5, 35, [54, 57, 59, 62], [59, 66, 69, 74]),       # price
+    (8.5, .5, 45, [57, 61, 64, 69], [57, 64, 69, 73]),
+    (9, 1.5, 38, [50, 54, 57, 61, 64], [62, 69, 73, 76]),  # end card
 ]
 for b, n, lo, notes, arp in CH:
     t0, d = b * BAR, n * BAR
-    put(pad(notes, d + 0.15, attack=0.9 if b == 0 else 0.35), t0, send=0.5, gain=[0.5, 0.6, 0.75, 1, 0.8, 0.85, 0.75, 1, 1][int(b)])
+    put(pad(notes, d + 0.15, attack=0.9 if b == 0 else 0.35), t0, send=0.5, gain=[0.5, 0.6, 0.75, 1, 0.8, 0.8, 0.9, 0.7, 0.85, 1, 1][int(b)])
     if b >= 1:
         put(bass(lo, d), t0, send=0.05, gain=0.6 if b < 3 else 1.0)
-    if 3 <= b < 7:  # flowing eighths from the reveal to the end card
+    if 3 <= b < 9:  # flowing eighths from the reveal to the end card
         for q in range(int(round(n * 8))):
             put(piano(arp[[0, 1, 2, 3, 2, 1, 2, 3][q % 8]], 0.52 if q % 4 == 0 else 0.4, 0.5), t0 + q * BEAT / 2, pan=-0.35 + 0.1 * (q % 8), send=0.35)
 
@@ -150,7 +154,7 @@ gate = np.minimum(1, (1 - x) / 0.02)
 put(np.sin(2 * np.pi * np.cumsum(36 + 20 * x) / SR) * x**2 * 0.32 * gate, 3 * BAR - 2.96, send=0.2)
 put(noise(2.9, 700, 6500)[:n] * x**3 * 0.085 * gate, 3 * BAR - 2.96, send=0.4)
 # Reveal and end card: soft low hit, rolled chord, bells.
-for t0, g in ((3 * BAR, 1.0), (7 * BAR, 0.8)):
+for t0, g in ((3 * BAR, 1.0), (9 * BAR, 0.8)):
     tt = np.arange(int(SR * 1.6)) / SR
     put(np.sin(2 * np.pi * (48 * tt + 3.2 * (1 - np.exp(-tt / 0.05)))) * np.exp(-tt / 0.42) * 0.5 * g, t0, send=0.25)
     for k, m in enumerate((50, 57, 62, 66, 69, 73, 76)):
@@ -159,15 +163,15 @@ for t0, g in ((3 * BAR, 1.0), (7 * BAR, 0.8)):
         put(bell(m, 0.36), t0 + 0.05 + 0.08 * k, pan=-0.4 + 0.2 * k, send=0.75)
 # Facet bursts: a short breath of air and a glass chime on each cut; melody on top.
 for k, m in enumerate((86, 85, 83, 81, 86)):
-    t0 = (4 + k / 2) * BAR
+    t0 = (4 + k) * BAR
     y = noise(0.5, 1500, 9000)
     e = np.linspace(0, 1, len(y))
     put(y * np.sin(np.pi * e**0.5) ** 2 * 0.05, t0 - 0.06, pan=0.2 * (-1) ** k, send=0.4)
     put(bell(m + 12, 0.24), t0 + 0.03, pan=0.3 * (-1) ** k, send=0.8)
-for b, m, d in ((3.5, 81, 1.2), (4, 83, 1.2), (4.5, 81, 1.2), (5, 79, 1.2), (5.5, 76, 0.6), (5.75, 78, 0.6), (6, 78, 1.2), (6.5, 81, 0.6), (6.75, 85, 0.6), (7, 86, 3)):
+for b, m, d in ((3.5, 81, 1.2), (4, 83, 1.2), (4.5, 85, .6), (4.75, 81, .6), (5, 78, 1.2), (5.5, 81, .6), (5.75, 78, .6), (6, 83, 1.2), (6.5, 86, .6), (6.75, 85, .6), (7, 79, 1.6), (7.5, 76, .6), (7.75, 78, .6), (8, 78, 1.2), (8.5, 81, .6), (8.75, 85, .6), (9, 86, 3)):
     put(piano(m, 0.72, d), b * BAR, pan=0.1, send=0.45)
 for k, m in enumerate((73, 69, 76, 74)):
-    put(piano(m, 0.4 - 0.05 * k, 1.0), 7.5 * BAR + 0.5 * k, pan=0.2, send=0.55)
+    put(piano(m, 0.4 - 0.05 * k, 1.0), 9.5 * BAR + 0.5 * k, pan=0.2, send=0.55)
 
 # ---------- shared reverb ----------
 irn = int(SR * 2.6)
