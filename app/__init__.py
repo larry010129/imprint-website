@@ -22,6 +22,7 @@ from app.controllers import (
     share_controller,
     cms_admin_controller,
     htmx_controller,
+    line_controller,
     notifications_controller,
     release_notes_controller,
     shop_controller,
@@ -573,6 +574,8 @@ def create_app() -> FastAPI:
     from app.api.v1 import build_v1_router
 
     application.include_router(build_v1_router(), prefix="/api/v1")
+
+    application.include_router(line_controller.router)
 
     # HTMX HTML partials (chrome / auth / cart / member).
     application.include_router(htmx_controller.router)

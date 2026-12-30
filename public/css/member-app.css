@@ -961,6 +961,19 @@ a.member-cart-item__title:hover {
   gap: 10px;
 }
 
+.line-order-dialog__help {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.line-order-dialog__help[hidden] {
+  display: none;
+}
+
 .line-order-dialog__hint {
   margin: 0 0 12px;
   font-size: 13px;
@@ -1234,6 +1247,13 @@ a.member-cart-item__title:hover {
 .member-order-item {
   font-weight: 500;
   max-width: 220px;
+}
+
+.member-order-line-state {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
 }
 
 .member-order-line-btn {

@@ -1,20 +1,31 @@
 /* LINE follow-up popup (success page + order history).
    window.openLineOrder(numbers, forced): when forced, only the "sent" button
-   closes it, and that unlocks once the customer opens LINE, copies the number,
-   or has had time to scan the QR code with another device. */
+   closes it, and that unlocks once the server has seen the customer open LINE
+   through this order's link, from the button or by scanning the QR code. */
 (function () {
   'use strict';
 
   var dialog = document.getElementById('line-order-dialog');
   if (!dialog) return;
 
-  var numberEl = document.getElementById('line-order-no');
-  var copyBtn = document.getElementById('line-order-copy');
-  var closeBtn = document.getElementById('line-order-close');
-  var doneBtn = document.getElementById('line-order-done');
-  var hint = document.getElementById('line-order-hint');
-  var SCAN_MS = 15000;
+  function byId(id) { return document.getElementById('line-order-' + id); }
+  var numberEl = byId('no');
+  var copyBtn = byId('copy');
+  var closeBtn = byId('close');
+  var doneBtn = byId('done');
+  var openLink = byId('open');
+  var qrImg = byId('qr');
+  var hint = byId('hint');
+  var help = byId('help');
+  var plainHref = openLink.href;
+  var plainQr = qrImg.src;
+  var waitText = hint.textContent;
+  var POLL_MS = 3000;
+  var HELP_MS = 60000;
   var locked = false;
+  var orders = '';
+  var pollTimer;
+  var helpTimer;
 
   // Old iPads (before iOS 15.4) have no <dialog>: show it as a fixed overlay.
   function show() {
@@ -23,31 +34,73 @@
     dialog.setAttribute('open', '');
   }
 
+  function stopTimers() {
+    window.clearTimeout(pollTimer);
+    window.clearTimeout(helpTimer);
+  }
+
   function close() {
     locked = false;
+    stopTimers();
     if (dialog.close) dialog.close();
     else dialog.removeAttribute('open');
   }
 
-  function unlockDone() { doneBtn.disabled = false; }
+  function check(first) {
+    var asked = orders;
+    window.clearTimeout(pollTimer);
+    fetch('/api/order-line?orders=' + encodeURIComponent(asked) + (first ? '&qr=1' : ''), {
+      credentials: 'same-origin',
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.status);
+      return res.json();
+    }).then(function (data) {
+      if (asked !== orders) return;
+      if (first) {
+        openLink.href = data.url;
+        qrImg.src = data.qr;
+      }
+      if (!locked || !doneBtn.disabled) return;
+      if (data.opened) {
+        doneBtn.disabled = false;
+        hint.textContent = '已開啟 LINE，請確認已按下傳送。';
+      } else {
+        pollTimer = window.setTimeout(check, POLL_MS);
+      }
+    }).catch(function () {
+      if (asked !== orders || !locked) return;
+      // No tracked link means nothing can ever be recorded: don't trap them.
+      if (first) doneBtn.disabled = false;
+      else pollTimer = window.setTimeout(check, POLL_MS);
+    });
+  }
 
   window.openLineOrder = function (numbers, forced) {
     var valid = numbers.filter(function (n) { return /^[\w-]{1,40}$/.test(n); });
     if (!valid.length) return;
+    stopTimers();
     locked = !!forced;
+    orders = valid.join(',');
     closeBtn.hidden = locked;
     hint.hidden = !locked;
+    hint.textContent = waitText;
+    help.hidden = true;
     doneBtn.disabled = locked;
-    if (locked) window.setTimeout(unlockDone, SCAN_MS);
+    openLink.href = plainHref;
+    qrImg.src = plainQr;
     numberEl.textContent = valid.join(', ');
     copyBtn.textContent = '複製';
+    if (locked) helpTimer = window.setTimeout(function () { help.hidden = false; }, HELP_MS);
     show();
+    check(true);
   };
 
-  document.getElementById('line-order-open').addEventListener('click', unlockDone);
+  // Phones pause timers while LINE is in front, so check on the way back.
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && locked && doneBtn.disabled) check();
+  });
 
   copyBtn.addEventListener('click', function () {
-    unlockDone();
     function selectNumber() {
       window.getSelection().selectAllChildren(numberEl);
     }

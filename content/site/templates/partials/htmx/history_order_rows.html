@@ -13,6 +13,7 @@
     {% if order.order_number and not order.status_cancelled and order.status != 'completed' %}
     <button type="button" class="member-order-line-btn" aria-haspopup="dialog"
       data-line-order="{{ order.order_number }}">傳送至 LINE</button>
+    {% if (order.status_timestamps or {}).line_opened %}<span class="member-order-line-state">已開啟 LINE</span>{% endif %}
     {% endif %}
   </td>
   <td class="member-order-expand">

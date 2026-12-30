@@ -347,6 +347,8 @@
               priceBreakdownLines(o) +
               specItem('客戶', (o.customer_name || '-') + ' · ' + (o.customer_phone || '')) +
               fulfillmentRows(o) +
+              specItem('LINE', statusTimestamps(o).line_opened
+                ? '已開啟 ' + formatDateTime(statusTimestamps(o).line_opened) : '尚未開啟') +
             '</div>' + progressHtml(o) +
           '</div></div></div>'
     );
