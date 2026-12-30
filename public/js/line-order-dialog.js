@@ -1,6 +1,7 @@
 /* LINE follow-up popup (success page + order history).
    window.openLineOrder(numbers, forced): when forced, only the "sent" button
-   closes it. */
+   closes it, and that unlocks once the customer opens LINE, copies the number,
+   or has had time to scan the QR code with another device. */
 (function () {
   'use strict';
 
@@ -10,6 +11,9 @@
   var numberEl = document.getElementById('line-order-no');
   var copyBtn = document.getElementById('line-order-copy');
   var closeBtn = document.getElementById('line-order-close');
+  var doneBtn = document.getElementById('line-order-done');
+  var hint = document.getElementById('line-order-hint');
+  var SCAN_MS = 15000;
   var locked = false;
 
   // Old iPads (before iOS 15.4) have no <dialog>: show it as a fixed overlay.
@@ -25,17 +29,25 @@
     else dialog.removeAttribute('open');
   }
 
+  function unlockDone() { doneBtn.disabled = false; }
+
   window.openLineOrder = function (numbers, forced) {
     var valid = numbers.filter(function (n) { return /^[\w-]{1,40}$/.test(n); });
     if (!valid.length) return;
     locked = !!forced;
     closeBtn.hidden = locked;
+    hint.hidden = !locked;
+    doneBtn.disabled = locked;
+    if (locked) window.setTimeout(unlockDone, SCAN_MS);
     numberEl.textContent = valid.join(', ');
     copyBtn.textContent = '複製';
     show();
   };
 
+  document.getElementById('line-order-open').addEventListener('click', unlockDone);
+
   copyBtn.addEventListener('click', function () {
+    unlockDone();
     function selectNumber() {
       window.getSelection().selectAllChildren(numberEl);
     }
@@ -45,7 +57,7 @@
     }, selectNumber);
   });
 
-  document.getElementById('line-order-done').addEventListener('click', close);
+  doneBtn.addEventListener('click', close);
   closeBtn.addEventListener('click', close);
 
   // Browsers let a repeated Esc / Back close a dialog even when cancel is
