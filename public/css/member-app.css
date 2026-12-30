@@ -1224,7 +1224,6 @@ a.member-cart-item__title:hover {
 }
 
 .member-order-line-btn {
-  display: block;
   min-height: 36px;
   padding: 0;
   font: inherit;
