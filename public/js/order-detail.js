@@ -75,7 +75,8 @@
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const row = e.target.closest('tr.order-row-main');
-    if (!row) return;
+    // Buttons inside the row handle their own keys.
+    if (!row || e.target.closest(ROW_CLICK_IGNORE)) return;
     e.preventDefault();
     const detailBtn = row.querySelector('.order-detail-btn');
     if (detailBtn) toggleDetail(detailBtn);

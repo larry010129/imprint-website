@@ -24,4 +24,7 @@
       ? '訂單編號：' + orderList[0]
       : '訂單編號：' + orderList.join('、');
   }
+
+  // New orders only: an edited order was already sent to us on LINE.
+  if (!updated && window.openLineOrder) window.openLineOrder(orderList, true);
 })();

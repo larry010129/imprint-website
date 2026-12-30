@@ -304,7 +304,7 @@ def _contact_slots() -> list[dict[str, Any]]:
         ),
         _t(p, "info-hours", "聯絡・預約時段", "上午 10:00～12:00／下午 1:30～6:30（預約制）", 12),
         _t(p, "info-k-line", "聯絡・LINE標籤", "LINE", 13),
-        _btn(p, "info-line", "聯絡・LINE帳號", "@imprintdiamond 官方帳號", "https://lin.ee/ktVBtmx", 14),
+        _btn(p, "info-line", "聯絡・LINE帳號", "@imprint-diamond 官方帳號", "https://lin.ee/ktVBtmx", 14),
         _t(p, "info-k-fb", "聯絡・FB標籤", "Facebook", 15),
         _btn(p, "info-fb", "聯絡・FB專頁", "Imprint Diamond 銘印鑽石", "https://www.facebook.com/Imprintdiamond/", 16),
         _t(p, "scroll-hint", "聯絡・捲動提示", "↓ 線上留言諮詢", 17),

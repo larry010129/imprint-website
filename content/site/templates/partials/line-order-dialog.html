@@ -1,0 +1,28 @@
+{# Opened by line-order-dialog.js: forced after a new order, closable from order history. #}
+<dialog
+  id="line-order-dialog"
+  class="member-dialog line-order-dialog"
+  aria-labelledby="line-order-title"
+  aria-describedby="line-order-desc"
+>
+  <div class="member-dialog__inner">
+    <header class="member-dialog__header">
+      <h2 id="line-order-title">{{ line_order_title }}</h2>
+      <button type="button" class="member-dialog__close" id="line-order-close" aria-label="關閉" hidden>&times;</button>
+    </header>
+    <div class="line-order-dialog__body">
+      <p class="line-order-dialog__copy" id="line-order-desc">請加入我們的官方 LINE，並將下方訂單編號傳送給我們，由專人為您確認訂單。</p>
+      <div class="line-order-dialog__order">
+        <span class="line-order-dialog__label">訂單編號</span>
+        <strong class="line-order-dialog__no" id="line-order-no" translate="no"></strong>
+        <button type="button" class="line-order-dialog__copy-btn" id="line-order-copy" aria-live="polite">複製</button>
+      </div>
+      <img class="line-order-dialog__qr" src="/static/images/line-official-qr.svg" width="198" height="198" alt="官方 LINE QR Code">
+      <p class="line-order-dialog__id"><span class="line-order-dialog__label">LINE ID</span> <strong translate="no">@imprint-diamond</strong></p>
+      <div class="line-order-dialog__actions">
+        <a class="btn btn-dark" id="line-order-open" href="https://lin.ee/ktVBtmx" target="_blank" rel="noopener">開啟 LINE</a>
+        <button type="button" class="btn btn-line" id="line-order-done">我已傳送訂單編號</button>
+      </div>
+    </div>
+  </div>
+</dialog>

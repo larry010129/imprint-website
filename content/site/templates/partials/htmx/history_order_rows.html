@@ -4,7 +4,13 @@
 <tr class="order-row-main member-order-row" tabindex="0" role="button"
   aria-label="查看訂單 {{ order.order_number }} 詳情"
   {% if order.ready_for_pickup %}data-pickup-ready="1"{% endif %}>
-  <td>{{ order.order_number or '—' }}</td>
+  <td>
+    {{ order.order_number or '—' }}
+    {% if order.order_number and not order.status_cancelled and order.status != 'completed' %}
+    <button type="button" class="member-order-line-btn" aria-haspopup="dialog"
+      data-line-order="{{ order.order_number }}">傳送至 LINE</button>
+    {% endif %}
+  </td>
   <td>{{ order.created_at_display or '—' }}</td>
   <td class="member-order-item">{{ order.display_name or order.summary_zh or '訂製品項' }}</td>
   <td>{{ format_twd(order.total_price or order.total) }}</td>

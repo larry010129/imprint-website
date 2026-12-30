@@ -1,6 +1,6 @@
 {% extends "layouts/base.html" %}
 {% block extra_css %}
-<link rel="stylesheet" href="/static/css/member-app.css?v=14">
+<link rel="stylesheet" href="/static/css/member-app.css?v=19">
 {% endblock %}
 {% block content %}
 <section class="page-section member-app" aria-label="訂購紀錄">
@@ -77,7 +77,12 @@
     </form>
   </div>
 </dialog>
+
+{% with line_order_title = '傳送訂單編號' %}
+{% include "partials/line-order-dialog.html" %}
+{% endwith %}
 {% endblock %}
 {% block extra_scripts %}
-<script src="/static/js/order-detail.js?v=11" defer></script>
+<script src="/static/js/order-detail.js?v=12" defer></script>
+<script src="/static/js/line-order-dialog.js?v=1" defer></script>
 {% endblock %}

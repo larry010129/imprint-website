@@ -43,3 +43,34 @@ def test_notice_copy_unchanged_and_css_cache_busted():
         "{% endblock %}", 1
     )[0]
     assert "checkout-page.css?v=18" in extra
+
+
+def test_success_page_has_line_popup_with_real_account():
+    from fastapi.testclient import TestClient
+
+    from main import app
+
+    client = TestClient(app)
+    html = client.get("/success?order=ID100001").text
+    popup = html.split('id="line-order-dialog"', 1)[1].split("</dialog>", 1)[0]
+    # @imprintdiamond (no hyphen) is not our LINE ID and finds nothing.
+    assert "@imprint-diamond" in popup
+    assert 'href="https://lin.ee/ktVBtmx"' in popup
+    assert client.get("/static/images/line-official-qr.svg").status_code == 200
+
+
+def test_history_rows_offer_line_popup_for_open_orders_only():
+    from app.controllers.htmx_common import templates
+
+    def rows(**order):
+        order = {"id": "1", "order_number": "ID100001", "status_steps": [], **order}
+        return templates.get_template("partials/htmx/history_order_rows.html").render(
+            orders=[order], detail_prefix="d-", format_twd=str
+        )
+
+    assert 'data-line-order="ID100001"' in rows(status="received")
+    assert "data-line-order" not in rows(status="cancelled", status_cancelled=True)
+    assert "data-line-order" not in rows(status="completed")
+    page = (ROOT / "content/site/templates/pages/history.html").read_text(encoding="utf-8")
+    assert "partials/line-order-dialog.html" in page
+    assert "line-order-dialog.js" in page

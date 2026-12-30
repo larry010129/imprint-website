@@ -1,6 +1,6 @@
 {% extends "layouts/base.html" %}
 {% block extra_css %}
-<link rel="stylesheet" href="/static/css/member-app.css?v=8">
+<link rel="stylesheet" href="/static/css/member-app.css?v=19">
 <link rel="stylesheet" href="/static/css/checkout-page.css?v=17">
 {% endblock %}
 {% block content %}
@@ -35,7 +35,12 @@
     </div>
   </div>
 </section>
+
+{% with line_order_title = '最後一步：傳送訂單編號' %}
+{% include "partials/line-order-dialog.html" %}
+{% endwith %}
 {% endblock %}
 {% block extra_scripts %}
-<script src="/static/js/order-success.js?v=1"></script>
+<script src="/static/js/line-order-dialog.js?v=1"></script>
+<script src="/static/js/order-success.js?v=2"></script>
 {% endblock %}
